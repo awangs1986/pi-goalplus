@@ -6,8 +6,8 @@ evidence before finishing. It runs in the existing Pi session and workspace.
 
 ## Install
 
-Use Node.js 22.19 or newer. The supported Pi lines are 1.6.x and 1.4.x.
-The native package checks use Pi 1.6.0 and 1.4.0. Install from the GitHub repository with Pi's native package manager:
+Use Node.js 22.19 or newer. The supported Pi lines are 1.7.x, 1.6.x and 1.4.x.
+The native package checks use Pi 1.7.0 and 1.4.0. Install from the GitHub repository with Pi's native package manager:
 
 ```sh
 pi install git:github.com/awangs1986/pi-goalplus
@@ -73,7 +73,7 @@ reopen. The report uses fixed labels and bounded metadata. It stays outside
 the model's working context.
 
 Goal stage audits use `goalplus_checkpoint`. During a Goal, Pi can route the
-older `checkpoint` spelling to the same audit when the short name is unclaimed.
+alternate checkpoint spellings to the same audit when the name is unclaimed.
 In Coffee, switch to `/work` before starting or resuming a Goal. If Pi tool
 filters exclude a required Goal tool, `/goal status` names the missing tool.
 Adjust the filters and run `/goal resume` to continue.

@@ -69,7 +69,7 @@ short stage, evidence references and current verdicts. The final task finishes
 with Goal completion after the final audit and successful settlement.
 
 Advertise `goalplus_checkpoint` for stage audits. An active Goal can translate
-the older `checkpoint` spelling when the short name is unclaimed and the
+the spellings `checkpoint`, `check point`, `check_point`, and `check-point` when the name is unclaimed and the
 canonical tool is active. Apply the same revision, run, and evidence checks.
 If required tools are unavailable, record the reason before provider work.
 Coffee users can switch to Work and resume the same Goal.

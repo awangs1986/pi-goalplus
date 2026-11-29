@@ -6,7 +6,7 @@ import { createGoalStore } from "./store.js";
 import { GOAL_CHECKPOINT_TOOL, GOAL_TOOL_NAMES, isGoalTool } from "./tool-policy.js";
 
 const SECTION = "pi-goalplus";
-const LEGACY_CHECKPOINT = "checkpoint";
+const LEGACY_CHECKPOINT_NAMES = new Set(["checkpoint", "check point", "check_point", "check-point"]);
 const RULES = [
   "This is a turn for one explicitly confirmed persistent Goal.",
   "A GoalPlus dispatch starts or resumes the saved work. Use the original objective, requirements and unfinished task returned by goalplus_read as the scope of work.",
@@ -39,12 +39,15 @@ export default function goalPlus(pi: ExtensionAPI): void {
   pi.on("message_end", (event, ctx) => {
     const { message } = event;
     if (message.role !== "assistant" || message.stopReason !== "toolUse" ||
-        !message.content.some(part => part.type === "toolCall" && part.name === LEGACY_CHECKPOINT)) return;
+        !message.content.some(part => part.type === "toolCall" && LEGACY_CHECKPOINT_NAMES.has(part.name))) return;
     if (store.read(ctx)?.status !== "active" || !runner.current(ctx) ||
-        !pi.getActiveTools().includes(GOAL_CHECKPOINT_TOOL) ||
-        pi.getAllTools().some(tool => tool.name === LEGACY_CHECKPOINT)) return;
+        !pi.getActiveTools().includes(GOAL_CHECKPOINT_TOOL)) return;
+
+    const registeredTools = new Set(pi.getAllTools().map(tool => tool.name));
     return { message: { ...message, content: message.content.map(part =>
-      part.type === "toolCall" && part.name === LEGACY_CHECKPOINT ? { ...part, name: GOAL_CHECKPOINT_TOOL } : part,
+      part.type === "toolCall" && LEGACY_CHECKPOINT_NAMES.has(part.name) && !registeredTools.has(part.name)
+        ? { ...part, name: GOAL_CHECKPOINT_TOOL }
+        : part,
     ) } };
   });
 

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { lastTool, modelServer, rpcFixture, toolNames, until } from "./fixture.mjs";
 
-const version = process.argv[2] ?? process.env.GOALPLUS_PI_VERSION ?? "1.6.0";
+const version = process.argv[2] ?? process.env.GOALPLUS_PI_VERSION ?? "1.7.0";
 const scratch = await mkdtemp(join(tmpdir(), "pi-goalplus-native-"));
 const goal = {
   objective: "Validate both GoalPlus fixtures",
@@ -40,11 +40,13 @@ try {
 }
 
 async function install() {
-  const [packed] = JSON.parse(execFileSync("npm", [
+  const [packed] = JSON.parse(execFileSync(process.execPath, [
+    process.env.npm_execpath ?? assert.fail("Run this fixture through npm"),
     "pack", "--json", "--pack-destination", scratch,
   ], { encoding: "utf8" }));
   const consumer = join(scratch, "consumer");
-  execFileSync("npm", [
+  execFileSync(process.execPath, [
+    process.env.npm_execpath ?? assert.fail("Run this fixture through npm"),
     "install", "--prefix", consumer, "--prefer-offline", "--ignore-scripts", "--no-audit", "--no-fund",
     "@earendil-works/pi-coding-agent@" + version, join(scratch, packed.filename),
   ], { stdio: "pipe" });
@@ -132,7 +134,7 @@ async function resumeAfterFailure(installed) {
     () => write("b.txt", "verified-b"),
     () => read("a.txt"),
     body => { a = verified("A", "pass", body, "verified-a"); return read("b.txt"); },
-    body => ({ ...checkpoint(scope, "Verified both fixtures", [a, verified("B", "pass", body, "verified-b")]), tool: "checkpoint" }),
+    body => ({ ...checkpoint(scope, "Verified both fixtures", [a, verified("B", "pass", body, "verified-b")]), tool: "check point" }),
     body => {
       const result = lastTool(body);
       assert.equal(result?.name, "goalplus_checkpoint", result?.text);
@@ -141,8 +143,15 @@ async function resumeAfterFailure(installed) {
     },
     () => ({ text: "Both tasks verified." }),
   ];
+  let ordinaryCalls = 0;
   const server = await modelServer(body => {
-    if (!resuming && !toolNames(body).includes("goalplus_read")) return { text: "Ordinary Pi response." };
+    if (!toolNames(body).includes("goalplus_read")) {
+      assert.ok(!toolNames(body).some(name => name?.startsWith("goalplus_")));
+      const system = body.messages.filter(message => message.role === "system");
+      assert.doesNotMatch(JSON.stringify(system), /explicitly confirmed persistent Goal|goalplus_checkpoint/);
+      ordinaryCalls++;
+      return { text: "Ordinary Pi response." };
+    }
     assert.ok(toolNames(body).includes("goalplus_read"), '"继续" must resume the saved Goal with its tools');
     if (resuming) {
       const continuationInputs = body.messages.filter(message => message.role === "user" &&
@@ -196,6 +205,12 @@ async function resumeAfterFailure(installed) {
     console.log('PASS native Goal resumes the same objective, revision and next task after a provider interruption and "继续"');
     console.log("PASS /goal logs shows the saved failed task and HTTP status without provider response text");
     console.log("PASS a resumed Goal audits a legacy checkpoint call through the canonical tool");
+    await rpc.command("prompt", { message: "Answer an ordinary question after the Goal." });
+    await until(() => {
+      server.assertHealthy();
+      return ordinaryCalls === 2;
+    }, "ordinary provider request after Goal completion");
+    console.log("PASS normal turns before and after a Goal omit its tools and system instructions");
   } finally {
     if (rpc) await rpc.close();
     await server.close();

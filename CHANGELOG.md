@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.2
+
+- Support Pi 1.7.
+- Route unclaimed checkpoint spelling variants to the canonical tool within an
+  owned Goal run, including when resuming an interrupted Goal.
+
 ## 0.4.1
 
 - Route a legacy `checkpoint` call to `goalplus_checkpoint` during an active

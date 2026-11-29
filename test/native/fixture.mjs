@@ -105,6 +105,8 @@ export async function rpcFixture(directory, cli, packages, baseUrl, extensions =
     ], {
       cwd, env: {
         PATH: process.env.PATH,
+        SystemRoot: process.env.SystemRoot,
+        ComSpec: process.env.ComSpec,
         PI_CODING_AGENT_DIR: agent,
         PI_OFFLINE: "1",
         NO_COLOR: "1",
